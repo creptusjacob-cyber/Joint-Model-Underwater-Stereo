@@ -39,9 +39,9 @@ pretrained_models/
 *.swp
 *.swo
 
-# Project specific resources (large files)
-*.pdf
-resources/
+# Project specific resources
+!resources/
+!resources/*.png
 
 # Large result files and evaluation outputs
 RESULTS/
