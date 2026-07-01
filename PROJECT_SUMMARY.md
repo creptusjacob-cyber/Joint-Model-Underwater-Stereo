@@ -221,8 +221,8 @@ caffeinate -i &
 - Weekly meeting: Tuesday, 14:30
 - Room: B235
 - Collaborators: Zhang Weina, Zheng Xinxin
-- Format: 10 minutes per person — paper and experiments update
+- Format: 25 minutes per person — paper and experiments update
 
 ---
 
-*Last updated: June 2025*
+*Last updated: July 2026*
