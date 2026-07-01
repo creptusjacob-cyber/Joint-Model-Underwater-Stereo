@@ -5,7 +5,7 @@
 - **Supervisor:** Prof. Liu Yimei
 - **Institution:** Ocean University of China (OUC)
 - **Duration:** approximately 3 months
-- **Date:** June 2025
+- **Date:** June-July 2026
 
 ---
 
@@ -16,7 +16,7 @@ Develop an original model that simultaneously performs:
 
 Research hypothesis:
 
-**Joint optimization of UIE and stereo matching yields better results than separate approaches.**
+**Joint optimization of UIE and stereo matching yields better results than separate sequential approaches.**
 
 ---
 
@@ -27,7 +27,7 @@ Underwater images suffer from:
 - light scattering by particles
 - low visibility due to exponential attenuation
 
-These degradations reduce the accuracy of stereo matching algorithms. The research direction is to improve disparity estimation by enhancing images first or by optimizing both tasks together.
+These degradations reduce the accuracy of stereo matching algorithms. The research direction is to improve disparity estimation by optimizing both enhancement and depth estimation tasks together in an end-to-end architecture.
 
 ---
 
@@ -37,91 +37,61 @@ These degradations reduce the accuracy of stereo matching algorithms. The resear
 - physics-aware diffusion model for UIE
 - based on the Koschmieder underwater imaging model
 - three cooperative branches: PPG, INR, PDT
-- total loss: `L_diffusion + λ1 · L_PPG + λ2 · L_INR`
-- reported LSUI score: PSNR 27.25, SSIM 0.889
 
 ### IGEV-Stereo
 - stereo network using a **Combined Geometry Encoding Volume**
-- iterative disparity refinement strategy
-- RAFT-inspired progressive optimization
-- strong results on SceneFlow and KITTI
+- iterative disparity refinement strategy (ConvGRU)
+
+### UWStereo Dataset (Newly Identified)
+- Large synthetic dataset (29,568 stereo pairs)
+- Provides **dense Ground Truth (GT) disparity maps** for underwater scenes
+- Crucial for quantitative evaluation (EPE) of the joint model.
 
 ---
 
 ## Technical Achievements
 
-### Environment
-- MacBook Air M5 (Apple Silicon)
-- PyTorch 2.8 with MPS backend
-- converted all CUDA calls to `.to(device)`
+### Phase 1: Sequential Baseline (Completed)
+- MacBook Air M5 (Apple Silicon) environment configured (PyTorch 2.8 MPS)
+- Prepared UIEB dataset and completed PA-Diff training (100,000 iterations).
+- Restored 1,086 images from the `shanhu` dataset using PA-Diff.
+- Evaluated IGEV disparity estimation on both raw and restored `shanhu` images.
 
-Patched files:
-- `PA-Diff/model/base_model.py`
-- `PA-Diff/model/ddpm_trans_modules/style_transfer.py`
-- `PA-Diff/model/physical_model/INRB.py`
-- `IGEV/IGEV-Stereo/demo_imgs.py`
-
-### PA-Diff Results
-- UIEB dataset prepared (800 train, 90 test, 256×256)
-- training completed at 100,000 iterations
-- final checkpoint: `PA-Diff/experiments_train/Pa-Diff_260609_024251/checkpoint/I100000_E250_gen.pth`
-
-### IGEV Results
-- demo image tests successful
-- generated 390 disparity maps on the `haixing` dataset
-- processing speed ~1.67 s/image
+### Phase 2: Joint Model Implementation (Completed)
+- Designed and coded the **Joint Model Architecture** from scratch (`PA-Diff/joint_model/`):
+  - **Block 1:** Shared Feature Encoder (Visual features + Physics B, β)
+  - **Block 2:** Stereo Cost Volume (Coarse disparity & confidence)
+  - **Block 3:** Stereo-Conditioned Diffusion U-Net (Cross-view fusion & FiLM)
+  - **Block 4:** Stereo Refinement Head (Iterative ConvGRU)
+- Implemented **Joint Losses**: Enhancement, Disparity (EPE), and Physical Consistency (Koschmieder).
+- Forward and backward passes locally validated.
+- Initialized clean Git repository and pushed to GitHub: `creptusjacob-cyber/Joint-Model-Underwater-Stereo`.
 
 ---
 
-## Progress
+## Progress Status
 
 ### Completed
-- studied PA-Diff and IGEV deeply
-- applied MPS compatibility patches
-- prepared UIEB dataset
-- trained PA-Diff
-- tested IGEV on `haixing`
+- [x] Deep study of PA-Diff and IGEV architectures
+- [x] Sequential pipeline baseline (PA-Diff → IGEV)
+- [x] End-to-end Joint Model code implementation
+- [x] Joint losses implementation
+- [x] Project version control (GitHub)
 
-### In progress
-- PA-Diff evaluation (PSNR / SSIM / visual)
-- applying PA-Diff to `haixing` and `dayawan` images
-
-### To do
-- sequential pipeline PA-Diff → IGEV
-- end-to-end joint model
-- feature sharing between PA-Diff and IGEV
-- tests on `dayawan` dataset
-
----
-
-## Action Plan
-
-1. build a sequential baseline pipeline
-2. measure the enhancement impact on stereo EPE
-3. design a joint model with combined loss
-4. explore representation sharing
-
----
-
-## Useful Commands
-
-```bash
-cd PA-Diff
-python3 infer.py -c config/underwater.json
-
-cd ../IGEV/IGEV-Stereo
-python3 demo_imgs.py --restore_ckpt pretrained_models/sceneflow/sceneflow.pth \
-  --left_imgs "../uw-stereo-data/haixing/image00/*.png" \
-  --right_imgs "../uw-stereo-data/haixing/image01/*.png"
-```
+### To do (Next Steps on GPU Server)
+- [ ] Write `train_joint.py` and `evaluate_joint.py`
+- [ ] Transfer code to University GPU Server
+- [ ] Download and configure UWStereo dataset for training
+- [ ] Train the joint model and tune hyperparameters (λ=0.1, μ=0.05)
+- [ ] Evaluate EPE and visual results against the sequential baseline
+- [ ] Write final internship report
 
 ---
 
 ## Metrics
-- PSNR: higher is better
-- SSIM: closer to 1 is better
-- LPIPS: lower is better
-- EPE: lower is better
+- **PSNR:** higher is better (Visual quality)
+- **SSIM:** closer to 1 is better (Structural similarity)
+- **EPE (End-Point Error):** lower is better (Depth accuracy)
 
 ---
 
