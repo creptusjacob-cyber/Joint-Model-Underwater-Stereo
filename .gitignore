@@ -1,0 +1,52 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# MacOS
+.DS_Store
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Datasets and images
+*.png
+*.jpg
+*.jpeg
+datasets/
+Shanhu/
+Haixing/
+data/
+*.zip
+
+# Model weights and checkpoints
+*.pth
+*.pt
+*.ckpt
+checkpoint/
+experiments_train/
+pretrained_models/
+
+# IDEs and editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Project specific resources (large files)
+*.pdf
+resources/
+
+# Large result files and evaluation outputs
+RESULTS/
+*.pfm
+
+# Backups and nested git repos
+*.bak/
+.git.bak/
