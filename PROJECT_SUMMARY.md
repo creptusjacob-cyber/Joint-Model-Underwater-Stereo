@@ -149,50 +149,35 @@ Final checkpoint:
 ### Completed
 - Study of PA-Diff and IGEV papers
 - Full environment setup on MPS
-- UIEB dataset prepared
-- PA-Diff trained to 100k iterations
-- IGEV tested on demo and underwater `haixing` dataset
-- PA-Diff inference running on UIEB test set
-- Three technical presentations delivered
+- PA-Diff trained to 100k iterations on UIEB
+- **Phase 1 (Sequential Pipeline):** Evaluated IGEV disparity on raw and PA-Diff restored underwater datasets.
+- **Phase 2 (Joint Optimization Model):** Designed and implemented the end-to-end architecture (Blocks 1-4).
+- **Phase 3 (Feature Sharing):** Implemented via the `SharedFeatureEncoder`.
+- Joint losses implemented (Enhancement + Disparity + Physical Consistency).
+- GitHub repository initialized and code pushed.
 
-### In progress
-- PA-Diff inference evaluation (visual and metrics)
-- Applying PA-Diff to `haixing`/`dayawan` underwater images
-
-### Pending
-- Phase 1: sequential pipeline baseline (PA-Diff → IGEV)
-- Phase 2: joint optimization model
-- Phase 3: feature sharing between PA-Diff and IGEV
-- IGEV on `dayawan` dataset
-- Final evaluation and comparison
+### To do (Next Steps on GPU)
+- Write `train_joint.py` and `evaluate_joint.py`
+- Prepare the **UWStereo** dataset (large synthetic dataset with GT disparity) on the GPU server.
+- Train the Joint Model and tune hyperparameters.
+- Final evaluation and comparison.
 
 ---
 
-## Roadmap
+## Roadmap / Architecture Implemented
 
-### Phase 1 — Sequential Pipeline
+The **Joint Model** replaces the sequential pipeline and integrates UIE and depth estimation end-to-end:
 
-Degraded underwater stereo pair → PA-Diff → enhanced stereo images → IGEV → disparity map
+1. **Block 1 (Shared Feature Encoder):** Extracts shared visual features and estimates physical parameters (B, β).
+2. **Block 2 (Stereo Cost Volume):** Computes coarse disparity and confidence map.
+3. **Block 3 (Stereo-Conditioned Diffusion U-Net):** Enhances images using physical priors and cross-view fusion.
+4. **Block 4 (Stereo Refinement Head):** Uses a ConvGRU to iteratively refine the depth map.
 
-Goal: test whether UIE improves disparity accuracy.
-
-### Phase 2 — Joint Optimization Model
-
-Train a combined model end-to-end with a loss such as:
+### Combined Loss
 
 ```text
-L_total = L_enhancement + λ · L_disparity
+L_total = L_enhancement + λ1 · L_disparity + λ2 · L_physical_consistency
 ```
-
-Planned files:
-- `joint_model.py`
-- `train_joint.py`
-- `losses.py`
-- `evaluate_joint.py`
-
-### Phase 3 — Feature Sharing
-
-Share encoder features between PA-Diff and IGEV for deeper joint reasoning.
 
 ---
 
