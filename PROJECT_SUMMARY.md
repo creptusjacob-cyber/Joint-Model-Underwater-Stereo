@@ -8,9 +8,9 @@
 
 **Institution:** Ocean University of China (OUC)
 
-**Duration:** ~3 months
+**Duration:** 4 months
 
-**Date:** June 2025
+**Date:** May 2026 - September 2026
 
 ---
 

@@ -4,8 +4,8 @@
 - **Intern:** Creptus Jacob Gondje Dacka
 - **Supervisor:** Prof. Liu Yimei
 - **Institution:** Ocean University of China (OUC)
-- **Duration:** approximately 3 months
-- **Date:** June-July 2026
+- **Duration:** 4 months
+- **Date:** May 2026 - September 2026
 
 ---
 
