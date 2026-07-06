@@ -5,7 +5,7 @@ import torch.optim as optim
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
-from joint_model import JointModel
+from joint_model import JointUnderwaterStereo
 from losses import joint_loss, EnhancementLoss
 from dataset import UWStereoDataset
 
@@ -36,7 +36,7 @@ def main():
     print(f"Dataset loaded: {len(train_dataset)} images.")
     
     # Initialize Model
-    model = JointModel(max_disp=192).to(device)
+    model = JointUnderwaterStereo(max_disp=192).to(device)
     
     # Initialize Optimizer
     optimizer = optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
@@ -64,7 +64,8 @@ def main():
             optimizer.zero_grad()
             
             # Forward pass
-            enhanced_l, enhanced_r, pred_disp, B_val, beta_val = model(left_raw, right_raw)
+            enhanced_l, enhanced_r, disp_preds, B_val, beta_val, coarse_disp = model(left_raw, right_raw)
+            pred_disp = disp_preds[-1] # Final refined disparity
             
             # Compute loss
             losses = joint_loss(

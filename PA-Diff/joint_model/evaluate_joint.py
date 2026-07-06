@@ -5,7 +5,7 @@ from torch.utils.data import DataLoader
 from tqdm import tqdm
 import math
 
-from joint_model import JointModel
+from joint_model import JointUnderwaterStereo
 from dataset import UWStereoDataset
 
 def calculate_psnr(img1, img2):
@@ -39,7 +39,7 @@ def main():
     test_loader = DataLoader(test_dataset, batch_size=1, shuffle=False, num_workers=2)
     
     # Load model
-    model = JointModel(max_disp=192).to(device)
+    model = JointUnderwaterStereo(max_disp=192).to(device)
     checkpoint = torch.load(args.checkpoint, map_location=device)
     model.load_state_dict(checkpoint['model_state_dict'])
     model.eval()
@@ -57,7 +57,8 @@ def main():
             disp_gt = batch['disp_gt'].to(device)
             
             # Forward pass
-            enhanced_l, _, pred_disp, _, _ = model(left_raw, right_raw)
+            enhanced_l, enhanced_r, disp_preds, B_val, beta_val, coarse_disp = model(left_raw, right_raw)
+            pred_disp = disp_preds[-1]
             
             # Metrics
             psnr = calculate_psnr(enhanced_l, left_gt)
