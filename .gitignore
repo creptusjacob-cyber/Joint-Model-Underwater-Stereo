@@ -50,3 +50,11 @@ RESULTS/
 # Backups and nested git repos
 *.bak/
 .git.bak/
+
+# README figures
+!docs/figures/*.png
+!docs/figures/*.jpg
+
+# Third-party papers (linked in README, not redistributed) and drafts
+*.pdf
+DRAFT_RAPPORT_STAGE.md

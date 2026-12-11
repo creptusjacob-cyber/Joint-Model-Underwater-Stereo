@@ -59,9 +59,6 @@ class EnhancementLoss(nn.Module):
         self.perceptual = VGGPerceptualLoss()
 
     def forward(self, enhanced, ground_truth):
-        """
-        enhanced, ground_truth: [B, 3, H, W] in [0, 1]
-        """
         l1   = F.l1_loss(enhanced, ground_truth)
         perc = self.perceptual(enhanced, ground_truth)
         return l1 + self.lambda_p * perc
@@ -82,6 +79,28 @@ def disparity_loss(pred_disp, gt_disp):
         return torch.tensor(0.0, device=pred_disp.device)
     epe = torch.abs(pred_disp[mask] - gt_disp[mask])
     return epe.mean()
+
+
+# =============================================================================
+# Loss 2.5 — Geometry Self-Distillation Loss (AquaStereo)
+# L_distill = \sum \gamma^{N-i} || D_{student}^{(i)} - D_{teacher} ||_1
+# =============================================================================
+def distillation_loss(student_disp_preds, teacher_disp_final, gamma=0.9):
+    """
+    Computes stage-weighted sequence loss for geometry self-distillation.
+    student_disp_preds : list of [B, 1, H, W] - iterative predictions from Student
+    teacher_disp_final : [B, 1, H, W] - final prediction from Teacher (frozen)
+    """
+    if isinstance(student_disp_preds, torch.Tensor):
+        student_disp_preds = [student_disp_preds]
+        
+    n_predictions = len(student_disp_preds)
+    loss = 0.0
+    for i in range(n_predictions):
+        i_weight = gamma ** (n_predictions - i - 1)
+        i_loss = F.l1_loss(student_disp_preds[i], teacher_disp_final)
+        loss += i_weight * i_loss
+    return loss
 
 
 # =============================================================================
@@ -129,21 +148,38 @@ def joint_loss(enhanced_l, gt_l, pred_disp, gt_disp, B_val, beta_val, raw_l,
                lambda_disp=0.1, mu_phy=0.05, enh_loss_fn=None):
     """
     enhanced_l  : [B, 3, H, W] — enhanced left image
-    gt_l        : [B, 3, H, W] — ground truth enhanced image
-    pred_disp   : [B, 1, H, W] — predicted disparity
-    gt_disp     : [B, 1, H, W] — ground truth disparity (or None)
+    gt_l        : [B, 3, H, W] — ground truth enhanced image (or None if unsupervised)
+    pred_disp   : [B, 1, H, W] or list — predicted disparity from Student
+    gt_disp     : [B, 1, H, W] — ground truth disparity (or Teacher disparity for distillation)
     B_val       : [B, 3]
     beta_val    : [B, 1]
     raw_l       : [B, 3, H, W] — original degraded input
 
     Returns dict with all loss components and total.
     """
-    if enh_loss_fn is None:
-        enh_loss_fn = EnhancementLoss()
+    # 1. Enhancement Loss (if GT is provided, else 0)
+    if gt_l is not None:
+        if enh_loss_fn is None:
+            enh_loss_fn = EnhancementLoss()
+        l_enh = enh_loss_fn(enhanced_l, gt_l)
+    else:
+        l_enh = torch.tensor(0.0, device=enhanced_l.device)
 
-    l_enh  = enh_loss_fn(enhanced_l, gt_l)
-    l_disp = disparity_loss(pred_disp, gt_disp) if gt_disp is not None else torch.tensor(0.0)
-    l_phy  = physical_consistency_loss(enhanced_l, pred_disp, B_val, beta_val, raw_l)
+    # 2. Disparity / Distillation Loss
+    if gt_disp is not None:
+        if isinstance(pred_disp, list):
+            # If sequence of predictions (training mode), use Distillation Loss
+            l_disp = distillation_loss(pred_disp, gt_disp)
+        else:
+            # Single prediction, use regular EPE loss
+            l_disp = disparity_loss(pred_disp, gt_disp)
+    else:
+        l_disp = torch.tensor(0.0, device=enhanced_l.device)
+
+    # 3. Physical Consistency Loss (Unsupervised)
+    # Extract final prediction for physical loss if it's a list
+    final_pred_disp = pred_disp[-1] if isinstance(pred_disp, list) else pred_disp
+    l_phy = physical_consistency_loss(enhanced_l, final_pred_disp, B_val, beta_val, raw_l)
 
     l_total = l_enh + lambda_disp * l_disp + mu_phy * l_phy
 

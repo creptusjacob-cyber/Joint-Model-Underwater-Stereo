@@ -101,9 +101,11 @@ class UWStereoDataset(Dataset):
             left_raw = Image.open(left_path).convert('RGB')
             right_raw = Image.open(right_path).convert('RGB')
             
-            # UWScene ne contient pas d'images "propres" (clean GT) car ce sont des images réelles sous-marines.
-            # On utilise donc l'image raw comme dummy pour ne pas faire planter le code.
-            left_gt = left_raw.copy()
+            # UWScene ne contient pas d'images "propres" (clean GT).
+            # On crée un "Pseudo-Ground Truth" à la volée avec PIL pour éviter la Fonction Identité.
+            from PIL import ImageOps, ImageEnhance
+            left_gt = ImageOps.autocontrast(left_raw, cutoff=1)
+            left_gt = ImageEnhance.Color(left_gt).enhance(1.5)
             
             # Apply transforms [3, H, W]
             left_raw = self.img_transform(left_raw)
